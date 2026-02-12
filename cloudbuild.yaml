@@ -1,0 +1,30 @@
+# Cloud Run デプロイ用の最小ひな型
+# 必ず `_SERVICE_NAME` `_REGION` `_IMAGE` `_REPO` を自分の値に更新してください。
+
+substitutions:
+  _REGION: asia-northeast1
+  _SERVICE_NAME: ro-nlp
+  _IMAGE: asia-northeast1-docker.pkg.dev/ro-news-summary/ro-nlp/ro-nlp:latest
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "$_IMAGE", "."]
+
+  - name: gcr.io/cloud-builders/docker
+    args: ["push", "$_IMAGE"]
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      [
+        "run", "deploy", "$_SERVICE_NAME",
+        "--image", "$_IMAGE",
+        "--region", "$_REGION",
+        "--allow-unauthenticated",
+        "--set-secrets", "GEMINI_API_KEY=projects/${PROJECT_NUMBER}/secrets/GEMINI_API_KEY:latest"
+      ]
+
+images:
+  - $_IMAGE
+
+timeout: "1200s"
